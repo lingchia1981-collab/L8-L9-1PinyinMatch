@@ -1,8 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- 隱身斗篷：隱藏來源網址，讓 Google TTS 語音可以順利在正式網頁上發音 -->
+    <meta name="referrer" content="no-referrer">
+    
     <title>Word Shooter Game</title>
     <style>
         * { box-sizing: border-box; }
@@ -235,7 +240,6 @@
     <div class="corner-animal left-animal">🐥</div>
     <div class="corner-animal right-animal">🐥</div>
 
-    <!-- 加入來自參考網頁的音樂 -->
     <audio id="bg-music" loop>
         <source src="https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3" type="audio/mpeg">
     </audio>
@@ -361,7 +365,6 @@
             
             setNextTarget();
             
-            // 出字間隔維持 950 毫秒
             spawnInterval = setInterval(spawnWord, 950);
             gameInterval = setInterval(updateGame, 30);
         }
