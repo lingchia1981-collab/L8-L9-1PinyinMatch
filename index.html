@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Word Shooter Game</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Comic Sans MS', 'Varela Round', 'Microsoft JhengHei', sans-serif;
+            text-align: center;
+            background-color: #f4fbfd;
+            background-image: 
+                radial-gradient(circle at 20px 20px, #e1f5fe 8px, transparent 8px), 
+                radial-gradient(circle at 70px 70px, #e1f5fe 8px, transparent 8px);
+            background-size: 100px 100px;
+            
+            margin: 0;
+            padding: 10px;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #5d4037;
+            touch-action: none;
+            position: relative;
+        }
+        h1 {
+            color: #0277bd; 
+            margin: 5px 0 10px 0;
+            font-size: 32px;
+            text-shadow: 2px 2px 0px #fff, 4px 4px 0px #e1f5fe;
+            flex-shrink: 0;
+            font-weight: 900;
+        }
+        #target-display {
+            font-size: 34px;
+            font-weight: bold;
+            color: #0277bd;
+            margin-bottom: 10px;
+            min-height: 48px;
+            background: #ffffff;
+            display: inline-block;
+            padding: 8px 30px;
+            border-radius: 40px;
+            border: 4px solid #4fc3f7;
+            box-shadow: 0 4px 12px rgba(79, 195, 247, 0.3);
+            flex-shrink: 0;
+        }
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            flex-grow: 1;
+            background-color: #fbfcff;
+            border: 8px solid #8bc34a;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+            cursor: crosshair;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 24px;
+            font-weight: bold;
+            color: #9c27b0;
+            z-index: 10;
+            background: rgba(255,255,255,0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            pointer-events: none;
+        }
+        #shooter {
+            position: absolute;
+            bottom: 15px;
+            width: 160px;
+            height: 60px;
+            background: linear-gradient(135deg, #81d4fa 0%, #29b6f6 100%);
+            border-radius: 45px 45px 15px 15px;
+            border: 3px solid #0288d1;
+            left: calc(50% - 80px);
+            text-align: center;
+            line-height: 54px;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 24px;
+            box-shadow: 0 5px 15px rgba(2, 136, 209, 0.4);
+            z-index: 20;
+            white-space: nowrap;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+        .falling-word {
+            position: absolute;
+            padding: 12px 20px;
+            background-color: #ffffff;
+            color: #5d4037;
+            font-size: 26px;
+            font-weight: bold;
+            border-radius: 50px;
+            border: 4px solid #8bc34a; 
+            box-shadow: 0 6px 12px rgba(139, 195, 74, 0.4);
+            top: -60px;
+            z-index: 15;
+            white-space: nowrap;
+            width: max-content;
+            pointer-events: none;
+        }
+        .bullet {
+            position: absolute;
+            width: 12px;
+            height: 24px;
+            background: #8bc34a; 
+            border-radius: 10px;
+            box-shadow: 0 0 10px #c5e1a5;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .cross-mark {
+            position: absolute;
+            font-size: 55px;
+            color: #ff1744;
+            font-weight: bold;
+            z-index: 100;
+            transition: opacity 0.8s, transform 0.8s;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        #controls {
+            margin-top: 15px;
+            flex-shrink: 0;
+            padding-bottom: 10px;
+        }
+        button {
+            font-size: 26px;
+            padding: 12px 45px;
+            cursor: pointer;
+            background: linear-gradient(to right, #8bc34a 0%, #aed581 100%); 
+            color: #ffffff;
+            border: none;
+            border-radius: 40px;
+            box-shadow: 0 6px 15px rgba(139, 195, 74, 0.4);
+            transition: transform 0.2s;
+            font-weight: bold;
+            font-family: inherit;
+        }
+        button:hover { transform: scale(1.08); }
+        
+        #result-screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 15px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #result-screen h2 {
+            font-size: 28px;
+            color: #7cb342;
+            margin: 5px 0;
+        }
+        
+        #result-screen h3 {
+            font-size: 24px;
+            margin: 5px 0;
+        }
+        
+        #mistakes-list {
+            width: 95%;
+            display: flex;
+            flex-wrap: wrap; 
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0 20px 0;
+            overflow-y: auto;
+            max-height: 50%;
+        }
+        
+        .mistake-item {
+            font-size: 20px; 
+            margin: 0;
+            padding: 8px 15px;
+            background: #ffebee;
+            border: 2px dashed #ef9a9a;
+            border-radius: 20px;
+            color: #c62828;
+        }
+
+        .corner-animal {
+            position: fixed;
+            top: 15px;
+            font-size: 45px;
+            z-index: 50;
+        }
+        
+        .right-animal {
+            right: 20px;
+            animation: float-animal 3s ease-in-out infinite;
+        }
+
+        .left-animal {
+            left: 20px;
+            transform: scaleX(-1);
+            animation: float-animal-left 3s ease-in-out infinite;
+            animation-delay: 1.5s; 
+        }
+
+        @keyframes float-animal {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+            100% { transform: translateY(0); }
+        }
+
+        @keyframes float-animal-left {
+            0% { transform: scaleX(-1) translateY(0); }
+            50% { transform: scaleX(-1) translateY(-12px); }
+            100% { transform: scaleX(-1) translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="corner-animal left-animal">🐥</div>
+    <div class="corner-animal right-animal">🐥</div>
+
+    <!-- 加入來自參考網頁的音樂 -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3" type="audio/mpeg">
+    </audio>
+
+    <h1>Word Shooter</h1>
+    
+    <div id="target-display">Target: <span id="target-pinyin">Ready...</span></div>
+
+    <div id="game-wrapper">
+        <div id="game-area" style="width: 100%; height: 100%; display: block;">
+            <div id="ui-layer">
+                <div>Remaining: <span id="remain-count">25</span></div>
+                <div>Score: <span id="score">0</span></div>
+            </div>
+            <div id="shooter">🚀 發射!</div>
+        </div>
+        
+        <div id="result-screen" style="display: none;">
+            <h2>🎉 遊戲結束！ 🎉</h2>
+            <h3 style="color: #4caf50;">Total Score: <span id="final-score"></span></h3>
+            <hr style="border: 2px dashed #8bc34a; width: 80%; margin: 10px 0;">
+            <h3 style="color: #c62828;">📝 Review & Corrections</h3>
+            <div id="mistakes-list"></div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <button id="start-btn">開始遊戲</button>
+    </div>
+
+    <script>
+        const originalVocab = [
+            { word: "慢", pinyin: "màn" },
+            { word: "車票", pinyin: "chēpiào" },
+            { word: "鐘頭", pinyin: "zhōngtóu" },
+            { word: "比較", pinyin: "bǐjiào" },
+            { word: "舒服", pinyin: "shūfú" },
+            { word: "站", pinyin: "zhàn" },
+            { word: "高鐵", pinyin: "gāotiě" },
+            { word: "網路", pinyin: "wǎnglù" },
+            { word: "便利商店", pinyin: "biànlì shāngdiàn" },
+            { word: "參觀", pinyin: "cānguān" },
+            { word: "古代", pinyin: "gǔdài" },
+            { word: "騎", pinyin: "qí" },
+            { word: "載", pinyin: "zài" },
+            { word: "捷運", pinyin: "jiéyùn" },
+            { word: "故宮博物院", pinyin: "gùgōng bówùyuàn" },
+            { word: "計程車", pinyin: "jìchéngchē" },
+            { word: "差不多", pinyin: "chābùduō" },
+            { word: "放假", pinyin: "fàngjià" },
+            { word: "打算", pinyin: "dǎsuàn" },
+            { word: "電視", pinyin: "diànshì" },
+            { word: "旅行", pinyin: "lǚxíng" },
+            { word: "大概", pinyin: "dàgài" },
+            { word: "多久", pinyin: "duōjiǔ" },
+            { word: "臺南", pinyin: "táinán" },
+            { word: "臺東", pinyin: "táidōng" }
+        ];
+
+        let remainingVocab = [];
+        let mistakesSet = new Set();
+        
+        const wrapper = document.getElementById('game-wrapper');
+        const gameArea = document.getElementById('game-area');
+        const shooter = document.getElementById('shooter');
+        const scoreEl = document.getElementById('score');
+        const remainEl = document.getElementById('remain-count');
+        const targetPinyinEl = document.getElementById('target-pinyin');
+        const startBtn = document.getElementById('start-btn');
+        const resultScreen = document.getElementById('result-screen');
+        const bgMusic = document.getElementById('bg-music');
+
+        let score = 0;
+        let gameInterval, spawnInterval;
+        let isPlaying = false;
+        let targetWord = null;
+        let fallingElements = [];
+        let bullets = [];
+        
+        function speakWord(text) {
+            let speakText = text;
+            if (text === "差不多") {
+                speakText = "插不多";
+            }
+            
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=zh-TW&client=tw-ob&q=${encodeURIComponent(speakText)}`;
+            const audio = new Audio(url);
+            audio.play().catch(e => console.log("等待使用者互動以播放語音", e));
+        }
+
+        function setNextTarget() {
+            if (remainingVocab.length === 0) {
+                endGame();
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * remainingVocab.length);
+            targetWord = remainingVocab[randomIndex];
+            targetPinyinEl.innerText = targetWord.word;
+            remainEl.innerText = remainingVocab.length;
+        }
+
+        function startGame() {
+            if (isPlaying) return;
+            
+            bgMusic.volume = 0.25;
+            bgMusic.play().catch(e => console.log("等待使用者互動以播放音樂"));
+            
+            speakWord("開始遊戲");
+            
+            isPlaying = true;
+            score = 0;
+            scoreEl.innerText = score;
+            mistakesSet.clear();
+            remainingVocab = [...originalVocab];
+            
+            fallingElements.forEach(item => item.element.remove());
+            bullets.forEach(b => b.element.remove());
+            fallingElements = [];
+            bullets = [];
+            startBtn.style.display = 'none';
+            resultScreen.style.display = 'none';
+            gameArea.style.display = 'block';
+            
+            setNextTarget();
+            
+            // 出字間隔維持 950 毫秒
+            spawnInterval = setInterval(spawnWord, 950);
+            gameInterval = setInterval(updateGame, 30);
+        }
+
+        function spawnWord() {
+            let isTarget = Math.random() > 0.4;
+            const currentTargetCount = fallingElements.filter(item => item.wordObj.word === targetWord.word).length;
+            
+            if (currentTargetCount >= 2) {
+                isTarget = false;
+            }
+
+            let wordObj = (isTarget && targetWord) ? targetWord : originalVocab[Math.floor(Math.random() * originalVocab.length)];
+            
+            const el = document.createElement('div');
+            el.className = 'falling-word';
+            el.innerText = wordObj.pinyin;
+            
+            wrapper.appendChild(el);
+
+            const containerWidth = wrapper.offsetWidth;
+            const laneCount = 4; 
+            const laneWidth = containerWidth / laneCount;
+            
+            let availableLanes = [];
+            for(let i = 0; i < laneCount; i++) {
+                let laneCenter = (i * laneWidth) + (laneWidth / 2) - (el.offsetWidth / 2); 
+                
+                let isOccupied = fallingElements.some(item => {
+                    return item.y < 350 && Math.abs(item.x - laneCenter) < 180;
+                });
+                
+                if(!isOccupied && laneCenter > 0 && (laneCenter + el.offsetWidth) < containerWidth) {
+                    availableLanes.push(laneCenter);
+                }
+            }
+            
+            let startX = 10;
+            if (availableLanes.length > 0) {
+                startX = availableLanes[Math.floor(Math.random() * availableLanes.length)];
+            } else {
+                startX = Math.max(10, Math.random() * (containerWidth - el.offsetWidth - 10));
+            }
+
+            el.style.left = startX + 'px';
+            
+            fallingElements.push({ 
+                element: el, 
+                y: -70, 
+                x: startX,
+                speed: 3.5 + Math.random() * 1.5,
+                wordObj: wordObj
+            });
+        }
+
+        function shootBullet() {
+            if (!isPlaying) return;
+            const shooterRect = shooter.getBoundingClientRect();
+            const wrapperRect = wrapper.getBoundingClientRect();
+            
+            const el = document.createElement('div');
+            el.className = 'bullet';
+            
+            const bulletX = (shooterRect.left - wrapperRect.left) + (shooterRect.width / 2) - 6;
+            const bulletY = shooterRect.top - wrapperRect.top - 20;
+            
+            el.style.left = bulletX + 'px';
+            el.style.top = bulletY + 'px';
+            wrapper.appendChild(el);
+            
+            bullets.push({
+                element: el,
+                x: bulletX,
+                y: bulletY,
+                speed: 15
+            });
+        }
+
+        function showCrossMark(x, y) {
+            const cross = document.createElement('div');
+            cross.className = 'cross-mark';
+            cross.innerText = '❌';
+            cross.style.left = x + 'px';
+            cross.style.top = y + 'px';
+            wrapper.appendChild(cross);
+            
+            setTimeout(() => {
+                cross.style.opacity = '0';
+                cross.style.transform = 'translateY(-40px)';
+            }, 50);
+            
+            setTimeout(() => cross.remove(), 850);
+        }
+
+        function isCollide(rect1, rect2) {
+            return !(
+                rect1.top > rect2.bottom ||
+                rect1.bottom < rect2.top ||
+                rect1.right < rect2.left ||
+                rect1.left > rect2.right
+            );
+        }
+
+        function updateGame() {
+            const wrapperRect = wrapper.getBoundingClientRect();
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.y -= b.speed;
+                b.element.style.top = b.y + 'px';
+                
+                if (b.y < -50) {
+                    b.element.remove();
+                    bullets.splice(i, 1);
+                }
+            }
+
+            for (let i = fallingElements.length - 1; i >= 0; i--) {
+                const item = fallingElements[i];
+                item.y += item.speed;
+                item.element.style.top = item.y + 'px';
+
+                if (item.y > wrapperRect.height) {
+                    item.element.remove();
+                    fallingElements.splice(i, 1);
+                    continue;
+                }
+
+                const wordRect = item.element.getBoundingClientRect();
+                let hit = false;
+
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    const b = bullets[j];
+                    const bulletRect = b.element.getBoundingClientRect();
+
+                    if (isCollide(wordRect, bulletRect)) {
+                        hit = true;
+                        
+                        b.element.remove();
+                        bullets.splice(j, 1);
+                        
+                        if (item.wordObj.word === targetWord.word) {
+                            score += 10;
+                            scoreEl.innerText = score;
+                            speakWord(targetWord.word);
+                            
+                            remainingVocab = remainingVocab.filter(v => v.word !== targetWord.word);
+                            setNextTarget();
+                        } else {
+                            score -= 5;
+                            scoreEl.innerText = score;
+                            mistakesSet.add(targetWord);
+                            
+                            const relativeX = wordRect.left - wrapperRect.left + (wordRect.width / 2) - 20;
+                            const relativeY = wordRect.top - wrapperRect.top;
+                            showCrossMark(relativeX, relativeY);
+                        }
+                        
+                        break; 
+                    }
+                }
+
+                if (hit) {
+                    item.element.remove();
+                    fallingElements.splice(i, 1);
+                }
+            }
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(spawnInterval);
+            clearInterval(gameInterval);
+            
+            bgMusic.pause(); 
+            bgMusic.currentTime = 0;
+            
+            speakWord("遊戲結束");
+
+            fallingElements.forEach(item => item.element.remove());
+            bullets.forEach(b => b.element.remove());
+            fallingElements = [];
+            bullets = [];
+
+            gameArea.style.display = 'none';
+            resultScreen.style.display = 'flex';
+            document.getElementById('final-score').innerText = score;
+
+            const mistakesList = document.getElementById('mistakes-list');
+            mistakesList.innerHTML = '';
+            
+            if (mistakesSet.size === 0) {
+                mistakesList.innerHTML = '<div class="mistake-item" style="background:#e8f5e9; border-color:#8bc34a; color:#2e7d32;">Awesome! Perfect score, no mistakes! 🎊</div>';
+            } else {
+                mistakesSet.forEach(mistake => {
+                    mistakesList.innerHTML += `<div class="mistake-item">${mistake.word} - ${mistake.pinyin}</div>`;
+                });
+            }
+            
+            startBtn.innerText = "開始遊戲";
+            startBtn.style.display = 'inline-block';
+        }
+
+        function moveShooter(clientX) {
+            const wrapperRect = wrapper.getBoundingClientRect();
+            let newX = clientX - wrapperRect.left - (shooter.offsetWidth / 2);
+            
+            if (newX < 0) newX = 0;
+            if (newX > wrapperRect.width - shooter.offsetWidth) {
+                newX = wrapperRect.width - shooter.offsetWidth;
+            }
+            shooter.style.left = newX + 'px';
+        }
+
+        wrapper.addEventListener('mousemove', (e) => {
+            if (isPlaying) moveShooter(e.clientX);
+        });
+
+        wrapper.addEventListener('mousedown', (e) => {
+            if (isPlaying) shootBullet();
+        });
+
+        wrapper.addEventListener('touchmove', (e) => {
+            if (isPlaying) {
+                e.preventDefault();
+                moveShooter(e.touches[0].clientX);
+            }
+        }, { passive: false });
+        
+        wrapper.addEventListener('touchstart', (e) => {
+            if (isPlaying) {
+                moveShooter(e.touches[0].clientX);
+                shootBullet();
+            }
+        }, { passive: true });
+
+        startBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
